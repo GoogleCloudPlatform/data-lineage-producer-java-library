@@ -64,7 +64,7 @@ repositories {
 
 dependencies {
     implementation platform("com.google.cloud:libraries-bom:${cloudBomVersion}")
-    implementation "com.google.cloud:google-cloud-datalineage:0.60.0"
+    implementation "com.google.cloud:google-cloud-datalineage:0.96.0"
 
     implementation "com.google.protobuf:protobuf-java-util:${protobufVersion}"
     implementation "com.google.api:gax:${gaxVersion}"
