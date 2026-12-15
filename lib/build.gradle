@@ -39,7 +39,7 @@ ext {
     gaxTestLibVersion = '2.12.2'
     guavaVersion = '33.2.1-jre'
     junitVersion = '4.13.2'
-    truthVersion = '1.1.3'
+    truthVersion = '1.4.5'
     mockitoVersion = '3.+'
     parameterInjectorVersion = '1.8'
     slf4jVersion = '2.0.9'
