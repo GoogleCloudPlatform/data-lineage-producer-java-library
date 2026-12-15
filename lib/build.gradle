@@ -37,7 +37,7 @@ ext {
     gaxVersion = '2.91.0'
     gaxHttpJsonVersion = '0.103.7'
     gaxTestLibVersion = '2.12.2'
-    guavaVersion = '33.2.1-jre'
+    guavaVersion = '33.7.2-jre'
     junitVersion = '4.13.2'
     truthVersion = '1.4.5'
     mockitoVersion = '3.+'
