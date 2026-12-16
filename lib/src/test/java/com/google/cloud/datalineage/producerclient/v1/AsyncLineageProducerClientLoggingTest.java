@@ -18,11 +18,20 @@ import static com.google.common.truth.Truth.assertThat;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
+import com.google.api.core.ApiFuture;
+import com.google.api.core.ApiFutures;
+import com.google.api.gax.rpc.ApiCallContext;
+import com.google.api.gax.rpc.UnaryCallable;
 import com.google.cloud.datacatalog.lineage.v1.DeleteLineageEventRequest;
 import com.google.cloud.datacatalog.lineage.v1.GetLineageEventRequest;
 import com.google.cloud.datacatalog.lineage.v1.ListProcessesRequest;
 import com.google.cloud.datacatalog.lineage.v1.ProcessOpenLineageRunEventRequest;
+import com.google.cloud.datacatalog.lineage.v1.ProcessOpenLineageRunEventResponse;
 import com.google.cloud.datalineage.producerclient.test.TestLogAppender;
+import com.google.protobuf.Struct;
+import com.google.protobuf.Value;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import java.io.IOException;
 import java.util.List;
 import org.junit.After;
@@ -110,18 +119,113 @@ public class AsyncLineageProducerClientLoggingTest {
 
   @Test
   public void testProcessOpenLineageRunEventLogging() {
+    Struct payload =
+        Struct.newBuilder()
+            .putFields("secretKey", Value.newBuilder().setStringValue("sensitive-token").build())
+            .build();
     ProcessOpenLineageRunEventRequest request =
         ProcessOpenLineageRunEventRequest.newBuilder()
             .setParent("projects/test-project/locations/us-central1")
+            .setOpenLineage(payload)
             .build();
     try {
       client.processOpenLineageRunEvent(request);
     } catch (Exception e) {
       // Expected to fail in test environment, we're just testing logging
     }
-    // Verify the debug log was created
-    assertThat(testAppender.getMessagesAtLevel(Level.DEBUG))
-        .contains("Processing OpenLineage run event: ");
+    List<String> debugMessages = testAppender.getMessagesAtLevel(Level.DEBUG);
+    assertThat(debugMessages)
+        .contains(
+            "Processing OpenLineage run event for parent:"
+                + " projects/test-project/locations/us-central1");
+    assertThat(debugMessages.stream().noneMatch(msg -> msg.contains("sensitive-token"))).isTrue();
+  }
+
+  @Test
+  public void testProcessOpenLineageRunEventLoggingWithRequestId() {
+    Struct payload =
+        Struct.newBuilder()
+            .putFields("secretKey", Value.newBuilder().setStringValue("sensitive-token").build())
+            .build();
+    ProcessOpenLineageRunEventRequest request =
+        ProcessOpenLineageRunEventRequest.newBuilder()
+            .setParent("projects/test-project/locations/us-central1")
+            .setRequestId("req-123")
+            .setOpenLineage(payload)
+            .build();
+    try {
+      client.processOpenLineageRunEvent(request);
+    } catch (Exception e) {
+      // Expected to fail in test environment, we're just testing logging
+    }
+    List<String> debugMessages = testAppender.getMessagesAtLevel(Level.DEBUG);
+    assertThat(debugMessages)
+        .contains(
+            "Processing OpenLineage run event for parent:"
+                + " projects/test-project/locations/us-central1, requestId: req-123");
+    assertThat(debugMessages.stream().noneMatch(msg -> msg.contains("sensitive-token"))).isTrue();
+  }
+
+  @Test
+  public void testApiFailureDoesNotLogErrorInInternalClient() {
+    Mockito.when(basicLineageClient.processOpenLineageRunEventCallable())
+        .thenReturn(
+            new UnaryCallable<>() {
+              @Override
+              public ApiFuture<ProcessOpenLineageRunEventResponse> futureCall(
+                  ProcessOpenLineageRunEventRequest request, ApiCallContext context) {
+                return ApiFutures.immediateFailedFuture(
+                    new StatusRuntimeException(
+                        Status.INVALID_ARGUMENT.withDescription("Unrecognized input")));
+              }
+            });
+    ProcessOpenLineageRunEventRequest request =
+        ProcessOpenLineageRunEventRequest.newBuilder()
+            .setParent("projects/test-project/locations/us-central1")
+            .build();
+
+    client.processOpenLineageRunEvent(request);
+
+    assertThat(testAppender.getMessagesAtLevel(Level.ERROR)).isEmpty();
+  }
+
+  @Test
+  public void testSyncProcessOpenLineageRunEventLogging() throws IOException {
+    LoggerContext loggerContext = (LoggerContext) LoggerFactory.getILoggerFactory();
+    Logger syncLogger = loggerContext.getLogger(SyncLineageProducerClient.class);
+    TestLogAppender syncAppender = new TestLogAppender();
+    syncAppender.setContext(loggerContext);
+    syncAppender.start();
+    syncLogger.addAppender(syncAppender);
+    syncLogger.setLevel(Level.DEBUG);
+    SyncLineageProducerClient syncClient = SyncLineageProducerClient.create(basicLineageClient);
+    try {
+      Struct payload =
+          Struct.newBuilder()
+              .putFields("secretKey", Value.newBuilder().setStringValue("sensitive-token").build())
+              .build();
+      ProcessOpenLineageRunEventRequest request =
+          ProcessOpenLineageRunEventRequest.newBuilder()
+              .setParent("projects/test-project/locations/us-central1")
+              .setRequestId("sync-req-1")
+              .setOpenLineage(payload)
+              .build();
+      try {
+        syncClient.processOpenLineageRunEvent(request);
+      } catch (Exception e) {
+        // Expected to fail in test environment, we're just testing logging
+      }
+      List<String> debugMessages = syncAppender.getMessagesAtLevel(Level.DEBUG);
+      assertThat(debugMessages)
+          .contains(
+              "Processing OpenLineage run event for parent:"
+                  + " projects/test-project/locations/us-central1, requestId: sync-req-1");
+      assertThat(debugMessages.stream().noneMatch(msg -> msg.contains("sensitive-token"))).isTrue();
+    } finally {
+      syncClient.shutdownNow();
+      syncLogger.detachAppender(syncAppender);
+      syncAppender.stop();
+    }
   }
 
   @Test

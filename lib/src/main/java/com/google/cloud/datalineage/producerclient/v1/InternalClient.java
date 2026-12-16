@@ -203,11 +203,6 @@ final class InternalClient implements AsyncLineageClient {
         new ApiFutureCallback<>() {
           @Override
           public void onFailure(Throwable exception) {
-            logger.error(
-                "Failed to call API for resource {}: {}",
-                resourceName,
-                exception.getMessage(),
-                exception);
             ImmutableSet<String> reasons = GrpcHelper.getErrorReasons(exception);
             if (reasons.contains("SERVICE_DISABLED")) {
               apiEnablementCache.markServiceAsDisabled(projectName);

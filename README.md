@@ -45,7 +45,7 @@ For Log4j2:
 
 The library logs at different levels:
 - **INFO**: Client creation, cache initialization, shutdown events
-- **WARN**: Service disruptions, graceful shutdown timeouts, API errors
+- **WARN**: Service disruptions, graceful shutdown timeouts
 - **DEBUG**: Detailed API call information, cache operations
 
 Example Logback configuration (`logback.xml`):

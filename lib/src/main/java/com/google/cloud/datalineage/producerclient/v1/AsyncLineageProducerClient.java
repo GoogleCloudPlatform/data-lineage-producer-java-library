@@ -150,7 +150,14 @@ public final class AsyncLineageProducerClient implements BackgroundResource, Asy
   @Override
   public ApiFuture<ProcessOpenLineageRunEventResponse> processOpenLineageRunEvent(
       ProcessOpenLineageRunEventRequest request) {
-    log.debug("Processing OpenLineage run event: {}", request.getOpenLineage());
+    if (request.getRequestId().isEmpty()) {
+      log.debug("Processing OpenLineage run event for parent: {}", request.getParent());
+    } else {
+      log.debug(
+          "Processing OpenLineage run event for parent: {}, requestId: {}",
+          request.getParent(),
+          request.getRequestId());
+    }
     return client.processOpenLineageRunEvent(request);
   }
 
