@@ -14,8 +14,7 @@
 
 plugins {
     id 'java-library'
-//    TODO upgrade this to https://plugins.gradle.org/plugin/com.gradleup.shadow
-    id 'com.github.johnrengelman.shadow' version '7.1.2'
+    id 'com.gradleup.shadow' version '9.6.1'
     id 'com.github.sherter.google-java-format' version '0.9'
     id 'checkstyle'
     id 'maven-publish'
@@ -148,6 +147,13 @@ shadowJar {
     }
 
     mergeServiceFiles()
+    filesMatching('META-INF/services/**') {
+        duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
 }
 
 java {
