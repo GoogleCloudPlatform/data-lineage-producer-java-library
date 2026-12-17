@@ -186,4 +186,7 @@
   <!-- DetailAST API requires large number of methods -->
   <suppress checks="MethodCount"
       files="[\\/]src[\\/]main[\\/]java[\\/]com[\\/]puppycrawl[\\/]tools[\\/]checkstyle[\\/]DetailAstImpl.java"/>
+
+  <!-- Checkstyle 10+ conflicts with google-java-format on multi-line @TestParameter arrays; verGJF enforces formatting -->
+  <suppress checks="Indentation" files="NamesHelperTest\.java"/>
 </suppressions>
