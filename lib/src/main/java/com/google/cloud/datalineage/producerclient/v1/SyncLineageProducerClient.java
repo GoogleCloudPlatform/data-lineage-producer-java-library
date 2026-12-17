@@ -127,7 +127,14 @@ public final class SyncLineageProducerClient implements SyncLineageClient {
   @Override
   public ProcessOpenLineageRunEventResponse processOpenLineageRunEvent(
       ProcessOpenLineageRunEventRequest request) {
-    log.debug("Processing OpenLineage run event: {}", request.getOpenLineage());
+    if (request.getRequestId().isEmpty()) {
+      log.debug("Processing OpenLineage run event for parent: {}", request.getParent());
+    } else {
+      log.debug(
+          "Processing OpenLineage run event for parent: {}, requestId: {}",
+          request.getParent(),
+          request.getRequestId());
+    }
     return ApiExceptions.callAndTranslateApiException(client.processOpenLineageRunEvent(request));
   }
 

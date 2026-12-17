@@ -37,7 +37,7 @@ public class GrpcHelper {
    * @return a set of strings with reasons extracted from Status if any
    */
   public static ImmutableSet<String> getErrorReasons(Throwable grpcException) {
-    log.debug("Extracting reasons from gRPC exception: {}", grpcException.getMessage());
+    log.debug("Extracting reasons from gRPC exception: {}", grpcException.getClass().getName());
     Status statusProto = StatusProto.fromThrowable(grpcException);
     if (statusProto == null) {
       log.error(
