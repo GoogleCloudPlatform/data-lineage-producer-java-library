@@ -167,7 +167,7 @@ public class AsyncLineageProducerClientLoggingTest {
   }
 
   @Test
-  public void testApiFailureDoesNotLogErrorInInternalClient() {
+  public void testApiFailureLogsOnlyDebugWithoutMessageOrStackTraceInInternalClient() {
     Mockito.when(basicLineageClient.processOpenLineageRunEventCallable())
         .thenReturn(
             new UnaryCallable<>() {
@@ -176,7 +176,8 @@ public class AsyncLineageProducerClientLoggingTest {
                   ProcessOpenLineageRunEventRequest request, ApiCallContext context) {
                 return ApiFutures.immediateFailedFuture(
                     new StatusRuntimeException(
-                        Status.INVALID_ARGUMENT.withDescription("Unrecognized input")));
+                        Status.INVALID_ARGUMENT.withDescription(
+                            "Unrecognized input sensitive-secret")));
               }
             });
     ProcessOpenLineageRunEventRequest request =
@@ -187,6 +188,12 @@ public class AsyncLineageProducerClientLoggingTest {
     client.processOpenLineageRunEvent(request);
 
     assertThat(testAppender.getMessagesAtLevel(Level.ERROR)).isEmpty();
+    List<String> debugMessages = testAppender.getMessagesAtLevel(Level.DEBUG);
+    assertThat(debugMessages)
+        .contains(
+            "Failed to call API for resource projects/test-project/locations/us-central1:"
+                + " io.grpc.StatusRuntimeException");
+    assertThat(debugMessages.stream().noneMatch(msg -> msg.contains("sensitive-secret"))).isTrue();
   }
 
   @Test
